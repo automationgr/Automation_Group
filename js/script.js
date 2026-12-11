@@ -6,10 +6,10 @@
 'use strict';
 
 /* --- Loading Screen ---
-   Hides on window 'load' + a short delay, same as before. Also carries a
-   hard fallback timer: if 'load' never fires (blocked external font/CDN
-   request, slow network, file:// quirks), the loader still gets dismissed
-   instead of hanging on screen forever. */
+   Hides as soon as the HTML is parsed (DOMContentLoaded) + a brief delay,
+   instead of waiting for every image/font/CMS request ('load') + 1.8s.
+   Images keep loading in the background after the page is shown. A hard
+   fallback timer still dismisses the loader if anything blocks the event. */
 (function () {
   let hidden = false;
   function hideLoader() {
@@ -18,8 +18,13 @@
     const loader = document.getElementById('loader');
     if (loader) loader.classList.add('hidden');
   }
-  window.addEventListener('load', () => setTimeout(hideLoader, 1800));
-  setTimeout(hideLoader, 4000);
+  function scheduleHide() { setTimeout(hideLoader, 300); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleHide);
+  } else {
+    scheduleHide();
+  }
+  setTimeout(hideLoader, 1500);
 })();
 
 /* --- Scroll Progress --- */
