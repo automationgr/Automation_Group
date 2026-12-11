@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="preload" as="image" href="assets/hero/contact.jpg" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" type="image/jpeg" data-cms-setting-href="favicon_url">
   <style>
@@ -16,7 +17,10 @@
       background: linear-gradient(135deg, var(--navy-deep), var(--teal));
       padding: 120px 0 30px;
       color: white;
+      position: relative; overflow: hidden;
     }
+    /* Hero photo comes from the Contact page's hero_image slot (Admin Portal). */
+    .inner-hero > .container { position: relative; z-index: 1; }
     .inner-hero .section-label { color: var(--gold); }
     .inner-hero h2 { color: white !important; }
     .inner-hero p { color: rgba(255,255,255,0.85) !important; }
@@ -57,6 +61,8 @@
 
 <!-- HEADER -->
 <div class="inner-hero">
+  <div class="page-hero-bg" data-cms-media="hero_image" data-cms-media-page="contact" style="background-image:url('assets/hero/contact.jpg')"></div>
+  <div class="page-hero-overlay"></div>
   <div class="container" style="max-width:1100px;">
     <span class="section-label" data-cms="request_label">Get In Touch</span>
     <h2 id="request-heading" data-cms="request_heading" style="font-family:var(--font-heading);font-weight:800;font-size:2.4rem;margin:0.6rem 0 1.2rem;">Request This Service</h2>

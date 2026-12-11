@@ -8,6 +8,8 @@
  *   data-cms-html="field_key"     -> sets innerHTML from /api/public/content (trusted admin-authored HTML)
  *   data-cms-img="field_key"      -> sets the src attribute of an <img> from /api/public/content
  *   data-cms-media="slot_key"     -> replaces children with a fixed image or auto-rotating slider
+ *   data-cms-media-page="page"    -> (with data-cms-media) read that slot from another page instead,
+ *                                    e.g. request.html's hero reuses contact's hero_image
  *   data-cms-setting="key"        -> sets textContent from /api/public/settings
  *   data-cms-setting-href="key"   -> sets href from /api/public/settings (social links, mailto:, tel:, favicon)
  *   data-cms-setting-src="key"    -> sets src from /api/public/settings (logo, favicon <img> fallback)
@@ -133,9 +135,10 @@
     loader.src = item.url;
   }
 
-  function applyMediaSlots(slots) {
+  function applyMediaSlots(slots, sourcePage) {
     if (!slots) return;
     document.querySelectorAll('[data-cms-media]').forEach(function (el) {
+      if ((el.getAttribute('data-cms-media-page') || PAGE) !== sourcePage) return;
       var key = el.getAttribute('data-cms-media');
       var slot = slots[key];
       if (!slot || !slot.items || slot.items.length === 0) return;
@@ -166,9 +169,22 @@
       safeFetchJson(API_BASE + '/api/public/settings'),
     ]).then(function (results) {
       applyContent(results[0] && results[0].content);
-      applyMediaSlots(results[1] && results[1].slots);
+      applyMediaSlots(results[1] && results[1].slots, PAGE);
       applySettings(results[2] && results[2].settings);
     });
+
+    // Media slots borrowed from other pages (data-cms-media-page).
+    var otherPages = [];
+    document.querySelectorAll('[data-cms-media][data-cms-media-page]').forEach(function (el) {
+      var p = el.getAttribute('data-cms-media-page');
+      if (p && p !== PAGE && otherPages.indexOf(p) === -1) otherPages.push(p);
+    });
+    otherPages.forEach(function (p) {
+      safeFetchJson(API_BASE + '/api/public/media-slots?page=' + encodeURIComponent(p)).then(function (res) {
+        applyMediaSlots(res && res.slots, p);
+      });
+    });
+
     trackPageView();
   }
 
