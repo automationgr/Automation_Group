@@ -64,29 +64,73 @@
     });
   }
 
+  function isLoaded(img) { return img.complete && img.naturalWidth > 0; }
+
+  /* Whatever the page already shows (the local hero photo bundled with the
+     site, or a static <img>) stays on screen until the first Admin Portal
+     image has fully downloaded; only then does the slider take over, fading
+     in on top. Slides that haven't finished downloading are skipped. */
   function buildSlider(container, items) {
-    container.innerHTML = '';
-    container.classList.add('cms-slider');
     var track = document.createElement('div');
     track.className = 'cms-slider-track';
-    items.forEach(function (item, idx) {
+    var imgs = items.map(function (item) {
       var img = document.createElement('img');
-      img.src = item.url;
       img.alt = item.altText || '';
       img.className = 'cms-slider-img';
-      img.style.opacity = idx === 0 ? '1' : '0';
+      img.style.opacity = '0';
+      img.src = item.url;
       track.appendChild(img);
+      return img;
     });
-    container.appendChild(track);
+    var first = imgs[0];
+    var started = false;
 
-    if (items.length <= 1) return;
-    var current = 0;
-    var imgs = track.querySelectorAll('.cms-slider-img');
-    setInterval(function () {
-      imgs[current].style.opacity = '0';
-      current = (current + 1) % imgs.length;
-      imgs[current].style.opacity = '1';
-    }, 7000);
+    function start() {
+      if (started) return;
+      started = true;
+      var hadChildren = container.children.length > 0;
+      container.innerHTML = '';
+      container.classList.add('cms-slider');
+      container.appendChild(track);
+      if (hadChildren) {
+        first.style.opacity = '1';
+      } else {
+        // Fade in over the container's own background photo.
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { first.style.opacity = '1'; });
+        });
+      }
+      if (imgs.length <= 1) return;
+      var current = 0;
+      setInterval(function () {
+        var next = current;
+        for (var i = 1; i < imgs.length; i++) {
+          var candidate = (current + i) % imgs.length;
+          if (isLoaded(imgs[candidate])) { next = candidate; break; }
+        }
+        if (next === current) return;
+        imgs[current].style.opacity = '0';
+        imgs[next].style.opacity = '1';
+        current = next;
+      }, 7000);
+    }
+
+    if (isLoaded(first)) start();
+    else first.addEventListener('load', start);
+  }
+
+  function applyFixedImage(el, item) {
+    var loader = new Image();
+    loader.onload = function () {
+      var existingImg = el.querySelector('img');
+      if (existingImg) {
+        existingImg.src = item.url;
+        if (item.altText) existingImg.alt = item.altText;
+      } else if (el.style && 'backgroundImage' in el.style) {
+        el.style.backgroundImage = "url('" + item.url + "')";
+      }
+    };
+    loader.src = item.url;
   }
 
   function applyMediaSlots(slots) {
@@ -99,13 +143,7 @@
       if (slot.mode === 'SLIDER' && slot.items.length > 1) {
         buildSlider(el, slot.items);
       } else {
-        var existingImg = el.querySelector('img');
-        if (existingImg) {
-          existingImg.src = slot.items[0].url;
-          if (slot.items[0].altText) existingImg.alt = slot.items[0].altText;
-        } else if (el.style && 'backgroundImage' in el.style) {
-          el.style.backgroundImage = "url('" + slot.items[0].url + "')";
-        }
+        applyFixedImage(el, slot.items[0]);
       }
     });
   }
