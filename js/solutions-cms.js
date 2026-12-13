@@ -84,6 +84,7 @@
 
   function startSliders(container) {
     container.querySelectorAll('.cms-slider').forEach(function (slider) {
+      if (window.agStartSlider) { window.agStartSlider(slider); return; }
       var imgs = slider.querySelectorAll('.cms-slider-img');
       if (imgs.length <= 1) return;
       var current = 0;

@@ -103,6 +103,13 @@
         });
       }
       if (imgs.length <= 1) return;
+      if (window.agStartSlider) {
+        // Hero backgrounds sit behind the overlay + text, so their arrows
+        // go on the hero section itself to stay clickable.
+        var isHeroBg = container.classList.contains('hero-bg') || container.classList.contains('page-hero-bg');
+        window.agStartSlider(container, { controlsHost: isHeroBg ? container.parentElement : container });
+        return;
+      }
       var current = 0;
       setInterval(function () {
         var next = current;

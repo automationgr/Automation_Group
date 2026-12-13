@@ -139,6 +139,62 @@ function animateCounter(el) {
   requestAnimationFrame(update);
 }
 
+/* --- Photo slideshow arrows ---
+   Shared by every .cms-slider on the site (hero backgrounds and the
+   section sliders built by cms-loader.js, products-cms.js, services-cms.js,
+   solutions-cms.js). Auto-advances every 7s, adds prev/next arrow buttons,
+   skips photos that haven't finished downloading, and restarts the timer
+   after a click so the photo the visitor picked doesn't vanish at once.
+   opts.controlsHost: where to put the arrows (hero backgrounds sit behind
+   the overlay and text, so their arrows go on the hero section itself). */
+window.agStartSlider = function (slider, opts) {
+  opts = opts || {};
+  if (!slider || slider._agSlider) return;
+  const imgs = Array.from(slider.querySelectorAll('.cms-slider-img'));
+  if (imgs.length <= 1) return;
+  slider._agSlider = true;
+
+  const interval = opts.interval || 7000;
+  let current = Math.max(0, imgs.findIndex((img) => img.style.opacity === '1'));
+  const isReady = (img) => img.complete && img.naturalWidth > 0;
+
+  function step(dir) {
+    const n = imgs.length;
+    for (let i = 1; i < n; i++) {
+      const c = (((current + dir * i) % n) + n) % n;
+      if (isReady(imgs[c])) {
+        imgs[current].style.opacity = '0';
+        imgs[c].style.opacity = '1';
+        current = c;
+        return;
+      }
+    }
+  }
+
+  let timer = setInterval(() => step(1), interval);
+  function restart() {
+    clearInterval(timer);
+    timer = setInterval(() => step(1), interval);
+  }
+
+  const host = opts.controlsHost || slider;
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  [['prev', -1, 'Previous photo', 'M15 18l-6-6 6-6'], ['next', 1, 'Next photo', 'M9 18l6-6-6-6']].forEach(([cls, dir, label, path]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'slider-arrow slider-arrow--' + cls;
+    btn.setAttribute('aria-label', label);
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      step(dir);
+      restart();
+    });
+    host.appendChild(btn);
+  });
+};
+
 /* --- Testimonials Carousel --- */
 function initCarousel(carouselEl) {
   if (!carouselEl) return;
