@@ -458,7 +458,7 @@ function initMap(containerId, lat, lng, zoom, popupHtml) {
 
   const icon = L.divIcon({
     className: '',
-    html: '<div style="width:16px;height:16px;background:#3B82F6;border:3px solid #1656E0;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.4)"></div>',
+    html: '<div style="width:16px;height:16px;background:#3A6A99;border:3px solid #12304F;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.4)"></div>',
     iconSize: [16, 16],
     iconAnchor: [8, 8],
   });
