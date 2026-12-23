@@ -5,9 +5,9 @@
    if it cannot be reached.
    ════════════════════════════════════════════════════════════════ */
 (function () {
-  var DEFAULT_LAT = -1.949078;
-  var DEFAULT_LNG = 30.058300;
-  var DEFAULT_ZOOM = 13;
+  var DEFAULT_LAT = -1.968081;
+  var DEFAULT_LNG = 30.089074;
+  var DEFAULT_ZOOM = 12;
   var started = false;
 
   function esc(s) {
@@ -25,7 +25,7 @@
     var zoom = parseInt(settings.contact_map_zoom, 10);
     var email = settings.contact_email || 'info@automationgroup.tech';
     var popupHtml = '<b>AUTOMATION GROUP</b><br>' +
-      esc(settings.contact_address || '6B KG 738 St, Kigali, Rwanda.').replace(/\n/g, '<br>') +
+      esc(settings.contact_address || 'KN 3 Rd, near Discentre, Sakirwa, Kigali, Rwanda.').replace(/\n/g, '<br>') +
       '<br><a href="mailto:' + esc(email) + '">' + esc(email) + '</a>';
     window.initMap(
       'contact-map',

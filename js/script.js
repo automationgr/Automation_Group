@@ -463,7 +463,7 @@ function initMap(containerId, lat, lng, zoom, popupHtml) {
     iconAnchor: [8, 8],
   });
   L.marker([lat, lng], { icon }).addTo(map)
-    .bindPopup(popupHtml || '<b>AUTOMATION GROUP</b><br>6B KG 738 St, Kigali, Rwanda.<br><a href="mailto:info@automationgroup.tech">info@automationgroup.tech</a>')
+    .bindPopup(popupHtml || '<b>AUTOMATION GROUP</b><br>KN 3 Rd, near Discentre, Sakirwa, Kigali, Rwanda.<br><a href="mailto:info@automationgroup.tech">info@automationgroup.tech</a>')
     .openPopup();
 
   // Ctrl/Cmd + wheel zooms the map; a plain wheel keeps scrolling the page.

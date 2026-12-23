@@ -198,7 +198,7 @@
       document.title = 'Request: ' + service + ' | AUTOMATION GROUP Ltd';
       heading.textContent = 'Request: ' + service;
     }
-    if (subtitle) subtitle.textContent = 'Tell us a bit about your "' + service + '" project and we will be in touch within 24 business hours.';
+    if (subtitle) subtitle.textContent = 'Tell us about your "' + service + '" project and one of our engineers will reply within 24 hours.';
     var field = document.getElementById('service');
     if (field) field.value = service;
   }
