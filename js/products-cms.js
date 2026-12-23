@@ -24,6 +24,24 @@
     return null;
   }
 
+  // Live AG Shop products under each product line (AG Shop widget, shop.automationgroup.tech).
+  // Same defaults as the Admin Portal (lib/shopLink.ts) until an admin saves a choice.
+  var SHOP_SUPPLIER = 'automation-group';
+  var DEFAULT_SHOP_CATEGORIES = {
+    generators: 'generators',
+    plc: 'programmable-logic-controllers-plcs,plcs-controllers,plcs-smart-relays',
+  };
+  var SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+  function shopRowHtml(item) {
+    var raw = typeof item.shopCategories === 'string' ? item.shopCategories : (DEFAULT_SHOP_CATEGORIES[item.key] || '');
+    var cats = raw.split(',').map(function (c) { return c.trim(); }).filter(function (c) { return SLUG.test(c); }).slice(0, 6);
+    if (!cats.length) return '';
+    return (
+      '<div class="product-shop-row" data-ag-shop="' + SHOP_SUPPLIER + '" data-category="' + cats.join(',') + '" data-limit="4" data-empty="hide" data-title="Available in our Shop"></div>'
+    );
+  }
+
   function mediaHtml(slot) {
     // Photos and/or videos; several items become a slideshow (script.js).
     return window.agMedia ? window.agMedia.html(slot, 'position:relative; width:100%; aspect-ratio:4/3; border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); overflow:hidden;') : '';
@@ -66,6 +84,7 @@
             '<div class="product-detail-grid' + (idx % 2 === 1 ? ' reverse' : '') + '">' +
               (idx % 2 === 1 ? content + img : img + content) +
             '</div>' +
+            shopRowHtml(item) +
           '</div>' +
         '</section>'
       );

@@ -2098,3 +2098,7 @@ a.service-card:focus-visible, .service-link:focus-visible, .blog-read-more:focus
 .notfound-links { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; }
 .notfound-links .btn-outline { color: #fff; border-color: rgba(255,255,255,0.4); }
 .notfound-links .btn-outline:hover { background: #fff; color: var(--navy-deep); }
+
+/* ── AG Shop widget (live shop products, shop.automationgroup.tech/embed.js) ── */
+.product-shop-row { display:block; margin-top:3rem; padding-top:2rem; border-top:1px solid rgba(18,48,79,0.10); }
+.shop-widget { display:block; min-height:120px; }

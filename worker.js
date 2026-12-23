@@ -8,15 +8,16 @@ const PREVIEW_COOKIE = "ag_preview";
 
 // Security headers for every page this worker serves.
 // Photos/videos come from the Admin Portal's storage (https), page data from the Admin Portal,
-// the map from OpenStreetMap, and contact-form email alerts go through EmailJS.
+// the map from OpenStreetMap, contact-form email alerts go through EmailJS, and the
+// Products page shows live products with the AG Shop widget (shop.automationgroup.tech).
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://unpkg.com https://cdn.jsdelivr.net",
+  "script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://shop.automationgroup.tech",
   "style-src 'self' 'unsafe-inline' https://unpkg.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self'",
-  "connect-src 'self' https://automation-group-admin.vercel.app https://api.emailjs.com",
+  "connect-src 'self' https://automation-group-admin.vercel.app https://api.emailjs.com https://shop.automationgroup.tech",
   "frame-src 'none'",
   "frame-ancestors 'none'",
   "object-src 'none'",
