@@ -1,6 +1,12 @@
 .git
+.gitignore
 .wrangler
 .dev.vars*
+.env*
 node_modules
 worker.js
 wrangler.jsonc
+README.md
+*.md
+*.txt
+!robots.txt

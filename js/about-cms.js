@@ -6,11 +6,6 @@
    Fails silently to the static fallback markup if the API is unreachable.
    ════════════════════════════════════════════════════════════════ */
 (function () {
-  function getApiBase() {
-    var loaderScript = document.querySelector('script[src*="cms-loader.js"]');
-    return loaderScript ? (loaderScript.getAttribute('data-api') || '').replace(/\/$/, '') : '';
-  }
-
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -165,13 +160,6 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    var apiBase = getApiBase();
-    if (!apiBase) return;
-
-    fetch(apiBase + '/api/public/content?page=about', { mode: 'cors' })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) { renderContent(data && data.content); })
-      .catch(function () { /* keep static fallback markup */ });
-  });
+  // Data comes from cms-loader.js (one request per page, kept in the browser for the next visit).
+  if (window.agOnData) window.agOnData(function (data) { renderContent(data.content); });
 })();

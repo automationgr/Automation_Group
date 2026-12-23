@@ -15,11 +15,6 @@
   // photo uploaded yet, the photo area is simply left blank.
   var LEGACY_IMAGE_DEFAULTS = {};
 
-  function getApiBase() {
-    var loaderScript = document.querySelector('script[src*="cms-loader.js"]');
-    return loaderScript ? (loaderScript.getAttribute('data-api') || '').replace(/\/$/, '') : '';
-  }
-
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -65,41 +60,12 @@
   }
 
   function mediaHtml(slot) {
-    if (!slot || !slot.items || !slot.items.length) return '';
-    if (slot.mode === 'SLIDER' && slot.items.length > 1) {
-      // .service-detail-img img picks up aspect-ratio:4/3 from the page's CSS
-      // automatically, but that rule only targets a direct <img> child — a
-      // <div class="cms-slider"> doesn't match it and collapses to zero
-      // height, so the same aspect-ratio is set inline here explicitly.
-      return (
-        '<div class="cms-slider" style="position:relative; width:100%; aspect-ratio:4/3; border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); overflow:hidden;">' +
-          '<div class="cms-slider-track">' +
-            slot.items.map(function (item, idx) {
-              return '<img class="cms-slider-img" src="' + escapeHtml(item.url) + '" alt="' + escapeHtml(item.altText || '') + '" style="opacity:' + (idx === 0 ? 1 : 0) + ';">';
-            }).join('') +
-          '</div>' +
-        '</div>'
-      );
-    }
-    // No inline height here — the page's own CSS gives a direct <img> child
-    // of .service-detail-img an aspect-ratio:4/3 (auto height from width).
-    // Setting height:100% would force it to look up the parent's height
-    // instead, which is undefined, collapsing the image to nothing.
-    return '<img src="' + escapeHtml(slot.items[0].url) + '" alt="" style="width:100%; object-fit:cover; display:block;">';
+    // Photos and/or videos; several items become a slideshow (script.js).
+    return window.agMedia ? window.agMedia.html(slot, 'position:relative; width:100%; aspect-ratio:4/3; border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); overflow:hidden;') : '';
   }
 
   function startSliders(container) {
-    container.querySelectorAll('.cms-slider').forEach(function (slider) {
-      if (window.agStartSlider) { window.agStartSlider(slider); return; }
-      var imgs = slider.querySelectorAll('.cms-slider-img');
-      if (imgs.length <= 1) return;
-      var current = 0;
-      setInterval(function () {
-        imgs[current].style.opacity = '0';
-        current = (current + 1) % imgs.length;
-        imgs[current].style.opacity = '1';
-      }, 7000);
-    });
+    if (window.agMedia) window.agMedia.startAll(container);
   }
 
   function renderOverviewCards(items) {
@@ -189,15 +155,6 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    var apiBase = getApiBase();
-    if (!apiBase) return;
-
-    Promise.all([
-      fetch(apiBase + '/api/public/content?page=services', { mode: 'cors' }).then(function (res) { return res.ok ? res.json() : null; }).catch(function () { return null; }),
-      fetch(apiBase + '/api/public/media-slots?page=services', { mode: 'cors' }).then(function (res) { return res.ok ? res.json() : null; }).catch(function () { return null; }),
-    ]).then(function (results) {
-      renderContent(results[0] && results[0].content, results[1] && results[1].slots);
-    });
-  });
+  // Data comes from cms-loader.js (one request per page, kept in the browser for the next visit).
+  if (window.agOnData) window.agOnData(function (data) { renderContent(data.content, data.slots); });
 })();

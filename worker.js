@@ -6,6 +6,45 @@
 const STATUS_URL = "https://automation-group-admin.vercel.app/api/public/site-status";
 const PREVIEW_COOKIE = "ag_preview";
 
+// Security headers for every page this worker serves.
+// Photos/videos come from the Admin Portal's storage (https), page data from the Admin Portal,
+// the map from OpenStreetMap, and contact-form email alerts go through EmailJS.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://unpkg.com https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://unpkg.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self'",
+  "connect-src 'self' https://automation-group-admin.vercel.app https://api.emailjs.com",
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": CSP,
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
+function withHeaders(response, extra) {
+  const res = new Response(response.body, response);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
+  if (extra) for (const [k, v] of Object.entries(extra)) res.headers.set(k, v);
+  return res;
+}
+
+// Pages: browsers re-check them on every visit (so updates show at once) but may reuse them while offline.
+const PAGE_CACHE = { "Cache-Control": "public, max-age=0, must-revalidate" };
+
 async function siteStatus(preview) {
   const url = preview ? `${STATUS_URL}?preview=${encodeURIComponent(preview)}` : STATUS_URL;
   try {
@@ -67,32 +106,33 @@ function maintenancePage(message) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!isPage(request, url)) return env.ASSETS.fetch(request);
+    if (!isPage(request, url)) return withHeaders(await env.ASSETS.fetch(request));
 
     // Admin preview link: ?ag_preview=<token> (shown in the Admin Portal) sets a cookie for this browser.
-    const fromLink = url.searchParams.get(PREVIEW_COOKIE) || "";
-    const preview = fromLink || cookie(request, PREVIEW_COOKIE);
+    const clean = (v) => (/^[a-f0-9]{16,64}$/i.test(v) ? v : "");
+    const fromLink = clean(url.searchParams.get(PREVIEW_COOKIE) || "");
+    const preview = fromLink || clean(cookie(request, PREVIEW_COOKIE));
     const status = await siteStatus(preview);
 
-    if (!status.maintenance) return env.ASSETS.fetch(request);
+    if (!status.maintenance) return withHeaders(await env.ASSETS.fetch(request), PAGE_CACHE);
 
     if (status.previewOk) {
       if (fromLink) {
         url.searchParams.delete(PREVIEW_COOKIE);
-        return new Response(null, {
+        return withHeaders(new Response(null, {
           status: 302,
           headers: {
             Location: url.toString(),
             "Set-Cookie": `${PREVIEW_COOKIE}=${encodeURIComponent(fromLink)}; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Lax`,
           },
-        });
+        }));
       }
-      return env.ASSETS.fetch(request);
+      return withHeaders(await env.ASSETS.fetch(request), { "Cache-Control": "private, no-store" });
     }
 
-    return new Response(request.method === "HEAD" ? null : maintenancePage(status.message || ""), {
+    return withHeaders(new Response(request.method === "HEAD" ? null : maintenancePage(status.message || ""), {
       status: 503,
       headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "3600", "Cache-Control": "no-store" },
-    });
+    }));
   },
 };

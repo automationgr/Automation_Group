@@ -6,11 +6,6 @@
    Fails silently to the static fallback markup if the API is unreachable.
    ════════════════════════════════════════════════════════════════ */
 (function () {
-  function getApiBase() {
-    var loaderScript = document.querySelector('script[src*="cms-loader.js"]');
-    return loaderScript ? (loaderScript.getAttribute('data-api') || '').replace(/\/$/, '') : '';
-  }
-
   function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -22,9 +17,13 @@
     if (el && value) el.textContent = value;
   }
 
+  function safe(url) {
+    return window.agSafeUrl ? window.agSafeUrl(url) : '';
+  }
+
   function setHtml(id, value) {
     var el = document.getElementById(id);
-    if (el && value) el.innerHTML = value;
+    if (el && value) el.innerHTML = window.agCleanHtml ? window.agCleanHtml(value) : value;
   }
 
   function renderServiceCards(cards) {
@@ -37,7 +36,7 @@
           '<div class="service-num">' + String(idx + 1).padStart(2, '0') + '</div>' +
           '<h3>' + escapeHtml(c.title) + '</h3>' +
           '<p>' + escapeHtml(c.description) + '</p>' +
-          (c.link ? '<a href="' + escapeHtml(c.link) + '" class="service-link">Learn More <i class="fa-solid fa-arrow-right"></i></a>' : '') +
+          (c.link && safe(c.link) ? '<a href="' + escapeHtml(safe(c.link)) + '" class="service-link">Learn More <i class="fa-solid fa-arrow-right"></i></a>' : '') +
         '</div>'
       );
     }).join('');
@@ -182,13 +181,6 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    var apiBase = getApiBase();
-    if (!apiBase) return;
-
-    fetch(apiBase + '/api/public/content?page=index', { mode: 'cors' })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) { renderContent(data && data.content); })
-      .catch(function () { /* keep static fallback markup */ });
-  });
+  // Data comes from cms-loader.js (one request per page, kept in the browser for the next visit).
+  if (window.agOnData) window.agOnData(function (data) { renderContent(data.content); });
 })();

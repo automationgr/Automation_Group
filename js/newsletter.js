@@ -1,58 +1,60 @@
 /* ════════════════════════════════════════════════════════════════
-   NEWSLETTER SIGNUP — wires every ".newsletter-form" on the page
-   (there's one in the footer of every page) to the Admin Portal's
-   public newsletter endpoint. Falls back silently if the API is
-   unreachable; never blocks the page.
+   NEWSLETTER SIGNUP — every ".newsletter-form" (one in each page's
+   footer) subscribes through the Admin Portal. Never blocks the page.
    ════════════════════════════════════════════════════════════════ */
 (function () {
   var DEFAULT_API_BASE = 'https://automation-group-admin.vercel.app';
 
-  function getApiBase() {
-    var loaderScript = document.querySelector('script[src*="cms-loader.js"]');
-    var fromLoader = loaderScript ? (loaderScript.getAttribute('data-api') || '').replace(/\/$/, '') : '';
-    return fromLoader || DEFAULT_API_BASE;
+  function apiBase() {
+    if (window.agApiBase) return window.agApiBase;
+    var s = document.querySelector('script[src*="cms-loader.js"]');
+    return (s && (s.getAttribute('data-api') || '').replace(/\/$/, '')) || DEFAULT_API_BASE;
   }
 
   function wireForm(form) {
     var input = form.querySelector('input[type="email"]');
     var button = form.querySelector('button[type="submit"]');
     if (!input || !button) return;
+    if (!input.getAttribute('aria-label')) input.setAttribute('aria-label', 'Your email address');
+    input.setAttribute('autocomplete', 'email');
+    input.required = true;
+    var origText = button.textContent;
+
+    function say(text, ok) {
+      button.textContent = text;
+      form.classList.toggle('is-done', !!ok);
+      setTimeout(function () { button.textContent = origText; form.classList.remove('is-done'); }, 3500);
+    }
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var email = input.value.trim();
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        input.style.borderColor = '#e74c3c';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        input.classList.add('is-invalid');
+        input.focus();
         return;
       }
-
-      var apiBase = getApiBase();
-      if (!apiBase) return;
-
-      var origText = button.textContent;
+      input.classList.remove('is-invalid');
       button.disabled = true;
-      button.textContent = '...';
+      button.textContent = '…';
 
-      fetch(apiBase + '/api/public/newsletter', {
+      fetch(apiBase() + '/api/public/newsletter', {
         method: 'POST',
         mode: 'cors',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email }),
       })
-        .then(function (res) { return res.ok; })
-        .catch(function () { return false; })
-        .then(function (ok) {
+        .then(function (res) { return res.ok ? 'ok' : res.status === 429 ? 'wait' : 'fail'; })
+        .catch(function () { return 'fail'; })
+        .then(function (r) {
           button.disabled = false;
-          button.textContent = ok ? 'Subscribed!' : origText;
-          if (ok) {
-            input.value = '';
-            setTimeout(function () { button.textContent = origText; }, 3000);
-          }
+          if (r === 'ok') { input.value = ''; say('Subscribed ✓', true); }
+          else say(r === 'wait' ? 'Try later' : 'Try again', false);
         });
     });
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.newsletter-form').forEach(wireForm);
-  });
+  function init() { document.querySelectorAll('.newsletter-form').forEach(wireForm); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

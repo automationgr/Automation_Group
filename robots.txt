@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /request
+
+Sitemap: https://automationgroup.tech/sitemap.xml
