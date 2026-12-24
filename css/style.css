@@ -989,11 +989,9 @@ section { padding: 6rem 0; }
 .clients-set { display: flex; align-items: center; flex-shrink: 0; }
 .clients-set .client-logo-item { flex-shrink: 0; padding: 0 1.75rem; white-space: nowrap; }
 @keyframes clients-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+/* Keep the strip moving also on phones with animations turned off (it is slow and pauses on touch/hover). */
 @media (prefers-reduced-motion: reduce) {
-  .clients-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; }
-  .clients-set { flex-wrap: wrap; justify-content: center; gap: 1rem 0; }
-  .clients-set[aria-hidden="true"], .clients-set [aria-hidden="true"] { display: none; }
-  .clients-logos.is-marquee { -webkit-mask-image: none; mask-image: none; }
+  .clients-track { animation-duration: var(--marquee-time, 40s) !important; animation-iteration-count: infinite !important; }
 }
 
 /* --- Footer --- */

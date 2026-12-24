@@ -115,7 +115,7 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
    pauses when off screen or when the tab is hidden.
    ============================================================ */
 (function () {
-  const PHOTO_MS = 7000;
+  const PHOTO_MS = 5000; // time each photo shows in a slideshow
   const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i;
 
   function esc(s) {
@@ -261,8 +261,17 @@ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mo
         // Safety net in case "ended" never fires (e.g. a broken file): move on after the video length (or 30 s).
         const ms = isFinite(cur.duration) && cur.duration > 0 ? (cur.duration + 1) * 1000 : 30000;
         state.timer = setTimeout(() => go(state.index + 1), Math.min(ms, 180000));
-      } else if (!reduceMotion) {
-        state.timer = setTimeout(() => go(state.index + 1), PHOTO_MS);
+      } else {
+        // Photos keep changing on every screen, also on phones with animations turned off
+        // (there they switch without the fade). Never move on to a photo that has not loaded yet.
+        let waited = 0;
+        const advance = () => {
+          const next = slides[(state.index + 1) % slides.length];
+          const ready = next.tagName !== 'IMG' || (next.complete && next.naturalWidth > 0) || waited >= 15000;
+          if (ready) go(state.index + 1);
+          else { waited += 500; state.timer = setTimeout(advance, 500); }
+        };
+        state.timer = setTimeout(advance, PHOTO_MS);
       }
     }
 
