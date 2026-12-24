@@ -25,7 +25,7 @@
     var zoom = parseInt(settings.contact_map_zoom, 10);
     var email = settings.contact_email || 'info@automationgroup.tech';
     var popupHtml = '<b>AUTOMATION GROUP</b><br>' +
-      esc(settings.contact_address || 'KN 3 Rd, near Discentre, Sakirwa, Kigali, Rwanda.').replace(/\n/g, '<br>') +
+      esc(settings.contact_address || '6B KG 738 St, Kigali, Rwanda.').replace(/\n/g, '<br>') +
       '<br><a href="mailto:' + esc(email) + '">' + esc(email) + '</a>';
     window.initMap(
       'contact-map',

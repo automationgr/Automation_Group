@@ -99,6 +99,9 @@
     if (!allItems) return; // keep static fallback markup — no admin save yet
     var visibleItems = allItems.filter(function (i) { return (i.status || 'OPEN') !== 'CLOSED'; });
     renderDetailSections(visibleItems, mediaSlots || {});
+    // All products switched off in the Admin Portal: the AG Shop list above is the products list
+    var overview = document.getElementById('main');
+    if (overview) overview.hidden = visibleItems.length === 0;
   }
 
   // Data comes from cms-loader.js (one request per page, kept in the browser for the next visit).
