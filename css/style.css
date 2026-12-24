@@ -973,6 +973,28 @@ section { padding: 6rem 0; }
   transition: filter var(--transition);
 }
 .client-logo-item--image:hover img { filter: grayscale(0%) opacity(1); }
+/* Endless right-to-left logo strip (built by js/home-cms.js) */
+.clients-logos.is-marquee {
+  display: block;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.clients-track {
+  display: flex;
+  width: max-content;
+  animation: clients-scroll var(--marquee-time, 40s) linear infinite;
+}
+.clients-logos.is-marquee:hover .clients-track { animation-play-state: paused; }
+.clients-set { display: flex; align-items: center; flex-shrink: 0; }
+.clients-set .client-logo-item { flex-shrink: 0; padding: 0 1.75rem; white-space: nowrap; }
+@keyframes clients-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .clients-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; }
+  .clients-set { flex-wrap: wrap; justify-content: center; gap: 1rem 0; }
+  .clients-set[aria-hidden="true"], .clients-set [aria-hidden="true"] { display: none; }
+  .clients-logos.is-marquee { -webkit-mask-image: none; mask-image: none; }
+}
 
 /* --- Footer --- */
 footer {

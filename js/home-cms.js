@@ -61,13 +61,28 @@
   function renderClientLogos(items) {
     var grid = document.getElementById('client-logos-grid');
     if (!grid || !items || !items.length) return;
-    grid.innerHTML = items.map(function (item) {
+    logoMarquee(grid, items.map(function (item) {
       if (item.logoUrl) {
-        return '<div class="client-logo-item client-logo-item--image"><img src="' + escapeHtml(item.logoUrl) + '" alt="' + escapeHtml(item.name) + '" loading="lazy"></div>';
+        return '<div class="client-logo-item client-logo-item--image"><img src="' + escapeHtml(item.logoUrl) + '" alt="' + escapeHtml(item.name) + '" decoding="async"></div>';
       }
       return '<div class="client-logo-item">' + escapeHtml(item.name) + '</div>';
-    }).join('');
+    }).join(''));
   }
+
+  // Partner logos move from right to left without end: the logos are repeated so one half
+  // of the strip is always wider than the screen, and the strip slides by exactly one half.
+  function logoMarquee(grid, html) {
+    var count = (html.match(/class="client-logo-item/g) || []).length;
+    if (!count) return;
+    var times = Math.max(1, Math.ceil(14 / count)); // enough logos to fill wide screens
+    var half = html + new Array(times).join(html.replace(/<div class="client-logo-item/g, '<div aria-hidden="true" class="client-logo-item'));
+    var copy = half.replace(/<div class="client-logo-item/g, '<div aria-hidden="true" class="client-logo-item').replace(/aria-hidden="true" aria-hidden="true" /g, 'aria-hidden="true" ');
+    grid.classList.add('is-marquee');
+    grid.style.setProperty('--marquee-time', Math.round(count * times * 3.2) + 's');
+    grid.innerHTML = '<div class="clients-track"><div class="clients-set">' + half + '</div><div class="clients-set" aria-hidden="true">' + copy + '</div></div>';
+  }
+  var logoGrid = document.getElementById('client-logos-grid');
+  if (logoGrid && !logoGrid.classList.contains('is-marquee')) logoMarquee(logoGrid, logoGrid.innerHTML);
 
   function renderTestimonials(items) {
     var inner = document.getElementById('testimonials-inner');
