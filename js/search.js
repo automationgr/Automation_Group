@@ -1,5 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
-   SITE SEARCH — the magnifying glass next to "Contact" (every page).
+   SITE SEARCH — the magnifying glass next to "Contact" (every page)
+   expands into a search bar inside the menu bar; results drop down below.
    Searches the text of every page (the live Admin Portal content and the
    page itself) and the live AG Shop products, as the visitor types.
    Nothing is loaded until the search is first opened. Results are
@@ -86,7 +87,7 @@
   function fromHtml(html, page, list, seen) {
     if (!parser) return;
     var doc = parser.parseFromString(html, 'text/html');
-    ['nav', '#navbar', '.nav-mobile', 'footer', 'script', 'style', 'noscript', '#products-detail-list', '.search-dialog'].forEach(function (sel) {
+    ['nav', '#navbar', '.nav-mobile', 'footer', 'script', 'style', 'noscript', '#products-detail-list', '.nav-search-box', '.nav-search-results'].forEach(function (sel) {
       Array.prototype.forEach.call(doc.querySelectorAll(sel), function (n) { n.parentNode && n.parentNode.removeChild(n); });
     });
     var heading = page.name;
@@ -231,7 +232,7 @@
   }
 
   /* ---------- arriving from a search result: show where the words are ---------- */
-  var SKIP_FIND = 'nav, #navbar, .nav-mobile, footer, script, style, noscript, .search-dialog, [hidden]';
+  var SKIP_FIND = 'nav, #navbar, .nav-mobile, footer, script, style, noscript, .nav-search-box, .nav-search-results, [hidden]';
   function locate(q) {
     var root = document.querySelector('main') || document.body;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -294,13 +295,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(findOnPage, 400); });
   else setTimeout(findOnPage, 400);
 
-  var dialog, input, results, status, lastQ = '';
+  var input, results, status;
 
   function render() {
     var qs = input.value.trim();
-    lastQ = qs;
     results.textContent = '';
-    if (!qs) { status.textContent = 'Type to search pages, services, solutions and shop products.'; showQuick(); return; }
+    panel.hidden = !qs; // nothing to show until the visitor types
+    if (!qs) return;
     if (!index) { status.textContent = 'Loading\u2026'; return; }
     var res = search(qs);
     if (!res || (!res.pages.length && !res.products.length)) {
@@ -355,51 +356,41 @@
     }
   }
 
-  function showQuick() {
-    var box = el('div', 'search-quick');
-    ['PLC', 'Generators', 'Flow metering', 'Fire & Gas', 'Tank gauging', 'Contact'].forEach(function (w) {
-      var b = el('button', 'search-chip', w); b.type = 'button';
-      b.addEventListener('click', function () { input.value = w; render(); input.focus(); });
-      box.appendChild(b);
-    });
-    results.appendChild(box);
-  }
+  /* ---------- the search bar: expands inside the menu bar, results drop down below ---------- */
+  var nav, box, panel, open = false, opener = null;
 
   function build() {
-    dialog = el('div', 'search-dialog');
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    dialog.setAttribute('aria-label', 'Search the website');
-    dialog.hidden = true;
-    var panel = el('div', 'search-panel');
-    var form = el('form', 'search-form');
-    form.setAttribute('role', 'search');
-    form.addEventListener('submit', function (e) {
+    nav = document.getElementById('navbar') || document.body;
+    box = el('form', 'nav-search-box');
+    box.setAttribute('role', 'search');
+    box.addEventListener('submit', function (e) {
       e.preventDefault();
       var first = results.querySelector('a');
       if (first) first.click();
     });
     var icon = el('i', 'fa-solid fa-magnifying-glass'); icon.setAttribute('aria-hidden', 'true');
-    form.appendChild(icon);
+    box.appendChild(icon);
     input = el('input');
-    input.type = 'search'; input.placeholder = 'Search the website and shop\u2026'; input.maxLength = 100;
-    input.setAttribute('aria-label', 'Search'); input.autocomplete = 'off'; input.setAttribute('enterkeyhint', 'search');
-    form.appendChild(input);
-    var close = el('button', 'search-close'); close.type = 'button'; close.setAttribute('aria-label', 'Close search');
-    close.appendChild(el('span', null, 'Esc'));
+    input.type = 'search'; input.placeholder = 'Search the website\u2026'; input.maxLength = 100;
+    input.setAttribute('aria-label', 'Search the website and shop'); input.autocomplete = 'off';
+    input.setAttribute('enterkeyhint', 'search'); input.tabIndex = -1;
+    box.appendChild(input);
+    var close = el('button', 'nav-search-close', '\u00D7'); close.type = 'button'; close.setAttribute('aria-label', 'Close search'); close.tabIndex = -1;
     close.addEventListener('click', hide);
-    form.appendChild(close);
-    panel.appendChild(form);
+    box.appendChild(close);
+    nav.appendChild(box);
+
+    panel = el('div', 'nav-search-results');
+    panel.hidden = true;
     status = el('p', 'search-status'); status.setAttribute('aria-live', 'polite');
     panel.appendChild(status);
     results = el('div', 'search-results');
     panel.appendChild(results);
-    dialog.appendChild(panel);
-    dialog.addEventListener('click', function (e) { if (e.target === dialog) hide(); });
+    nav.appendChild(panel);
+
     var t = null;
     input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(render, 90); });
-    // arrow keys move through the results
-    dialog.addEventListener('keydown', function (e) {
+    function keys(e) {
       if (e.key === 'Escape') { hide(); return; }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       var links = Array.prototype.slice.call(results.querySelectorAll('a'));
@@ -408,26 +399,36 @@
       e.preventDefault();
       if (e.key === 'ArrowDown') (links[i + 1] || links[0]).focus();
       else if (i <= 0) input.focus(); else links[i - 1].focus();
+    }
+    box.addEventListener('keydown', keys);
+    panel.addEventListener('keydown', keys);
+    // a click anywhere else closes it
+    document.addEventListener('pointerdown', function (e) {
+      if (!open) return;
+      if (box.contains(e.target) || panel.contains(e.target) || (e.target.closest && e.target.closest('[data-site-search]'))) return;
+      hide();
     });
-    document.body.appendChild(dialog);
   }
 
-  var opener = null;
   function show() {
-    if (!dialog) build();
+    if (!box) build();
+    if (open) { input.focus(); return; }
+    open = true;
     opener = document.activeElement;
-    dialog.hidden = false;
-    document.documentElement.classList.add('search-open');
-    input.focus();
-    input.select();
+    nav.classList.add('search-active');
+    input.tabIndex = 0; box.querySelector('.nav-search-close').tabIndex = 0;
+    setTimeout(function () { input.focus(); input.select(); }, 30);
     render();
-    load().then(function () { if (!dialog.hidden) render(); });
+    load().then(function () { if (open) render(); });
   }
   function hide() {
-    if (!dialog || dialog.hidden) return;
-    dialog.hidden = true;
-    document.documentElement.classList.remove('search-open');
-    if (opener && opener.focus) opener.focus();
+    if (!open) return;
+    open = false;
+    nav.classList.remove('search-active');
+    panel.hidden = true;
+    input.value = '';
+    input.tabIndex = -1; box.querySelector('.nav-search-close').tabIndex = -1;
+    if (opener && opener.focus && document.contains(opener)) opener.focus();
   }
 
   document.addEventListener('click', function (e) {
