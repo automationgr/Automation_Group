@@ -3,7 +3,7 @@
    footer) subscribes through the Admin Portal. Never blocks the page.
    ════════════════════════════════════════════════════════════════ */
 (function () {
-  var DEFAULT_API_BASE = 'https://automation-group-admin.vercel.app';
+  var DEFAULT_API_BASE = 'https://admin.automationgroup.tech';
 
   function apiBase() {
     if (window.agApiBase) return window.agApiBase;

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var API = 'https://automation-group-admin.vercel.app';
+  var API = 'https://admin.automationgroup.tech';
   var SHOP = 'https://shop.automationgroup.tech';
   var SHOP_SUPPLIER = 'automation-group';
   var PAGES = [

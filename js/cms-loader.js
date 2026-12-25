@@ -1,7 +1,7 @@
 /**
  * cms-loader.js — connects this static site to the Admin Portal.
  *
- * Usage: <script src="js/cms-loader.js" data-api="https://automation-group-admin.vercel.app" data-page="index" defer></script>
+ * Usage: <script src="js/cms-loader.js" data-api="https://admin.automationgroup.tech" data-page="index" defer></script>
  *
  * One request per page (/api/public/page) brings the page's text, its photo/video
  * slots and the site settings. The answer is kept in the browser, so on the next

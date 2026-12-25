@@ -3,7 +3,7 @@
 // The answer is cached for a short time, so a change shows within about 30 seconds.
 // If the Admin Portal cannot be reached, the site stays open.
 
-const STATUS_URL = "https://automation-group-admin.vercel.app/api/public/site-status";
+const STATUS_URL = "https://admin.automationgroup.tech/api/public/site-status";
 const PREVIEW_COOKIE = "ag_preview";
 
 // Security headers for every page this worker serves.
@@ -17,7 +17,7 @@ const CSP = [
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self'",
-  "connect-src 'self' https://automation-group-admin.vercel.app https://api.emailjs.com https://shop.automationgroup.tech",
+  "connect-src 'self' https://admin.automationgroup.tech https://automation-group-admin.vercel.app https://api.emailjs.com https://shop.automationgroup.tech",
   "frame-src 'none'",
   "frame-ancestors 'none'",
   "object-src 'none'",
