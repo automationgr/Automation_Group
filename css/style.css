@@ -2234,3 +2234,18 @@ mark.search-flash {
 }
 @keyframes searchFlash { 50% { background: rgba(249,115,22,0.5); } }
 @media (prefers-reduced-motion: reduce) { mark.search-flash { animation: none; } }
+
+/* Phones and tablets: in every photo + text section the photo comes after its description
+   (home "Why choose us", about "Our story", services, solutions, products). */
+@media (max-width: 1100px) {
+  .why-grid > .why-image { order: 2; }
+}
+@media (max-width: 768px) {
+  .service-detail-grid > .service-detail-img,
+  .sector-detail-grid > .sector-img,
+  .product-detail-grid > .product-img,
+  .r-grid-2 > :has([data-cms-media], .cms-slider) { order: 2 !important; }
+  .service-detail-grid > .service-detail-content,
+  .sector-detail-grid > .sector-content,
+  .product-detail-grid > .product-content { order: 1 !important; }
+}
