@@ -2245,6 +2245,10 @@ mark.search-flash {
   .sector-detail-grid > .sector-img,
   .product-detail-grid > .product-img,
   .r-grid-2 > :has([data-cms-media], .cms-slider) { order: 2 !important; }
+  /* Home "Latest News" cards: title and text first, photo below */
+  .blog-card { display: flex; flex-direction: column; }
+  .blog-card > .blog-image { order: 2; }
+  .blog-card > .blog-body { order: 1; }
   .service-detail-grid > .service-detail-content,
   .sector-detail-grid > .sector-content,
   .product-detail-grid > .product-content { order: 1 !important; }
