@@ -12,6 +12,8 @@
     "run_worker_first": ["/*", "!/css/*", "!/js/*", "!/assets/*", "!/webfonts/*", "!/robots.txt", "!/sitemap.xml"],
     "not_found_handling": "404-page"
   },
+  // AG MAIL (repo Automation_Group_Mail): /mail is passed on to this Worker; see worker.js.
+  "services": [{ "binding": "MAIL", "service": "ag-mail" }],
   "compatibility_flags": [
     "nodejs_compat"
   ]
