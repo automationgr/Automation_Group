@@ -104,9 +104,47 @@ function maintenancePage(message) {
 </html>`;
 }
 
+// AG MAIL (repo Automation_Group_Mail) is a separate Cloudflare Worker shown at /mail.
+// The website passes those requests on untouched, with its own address and the visitor's IP;
+// the mail app believes them only with the shared key MAIL_PROXY_KEY.
+const MAIL_HOST = "www.automationgroup.tech";
+
+const MAIL_OFF = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>AG MAIL</title><meta name=robots content=noindex><p style="font:18px system-ui,sans-serif;color:#12304F;margin:15vh auto;max-width:26em;padding:0 20px;text-align:center">The mail system is not switched on yet.</p>`;
+
+async function mail(request, env, url) {
+  // One address for the mail app, so its cookies, notifications and home-screen icon stay put.
+  if (url.hostname !== MAIL_HOST && url.hostname.endsWith("automationgroup.tech")) {
+    return Response.redirect(`https://${MAIL_HOST}${url.pathname}${url.search}`, 308);
+  }
+  if (url.pathname === "/mail/") return Response.redirect(`${url.origin}/mail${url.search}`, 308);
+
+  const service = env.MAIL; // service binding to the "ag-mail" Worker (preferred)
+  const origin = env.MAIL_ORIGIN; // or its https://ag-mail.<account>.workers.dev address
+  if ((!service && !origin) || !env.MAIL_PROXY_KEY) {
+    return new Response(request.method === "HEAD" ? null : MAIL_OFF, {
+      status: 503,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+    });
+  }
+
+  const headers = new Headers(request.headers);
+  headers.set("x-ag-key", env.MAIL_PROXY_KEY);
+  headers.set("x-ag-origin", url.origin);
+  headers.set("x-ag-ip", request.headers.get("cf-connecting-ip") || "");
+  // The website's own cookies are none of the mail app's business.
+  const cookies = (request.headers.get("cookie") || "").split(/;\s*/).filter((c) => c && !c.startsWith(`${PREVIEW_COOKIE}=`));
+  if (cookies.length) headers.set("cookie", cookies.join("; "));
+  else headers.delete("cookie");
+
+  const target = new URL(url.pathname + url.search, service ? "https://ag-mail.internal" : origin);
+  const forward = new Request(target, new Request(request, { headers, redirect: "manual" }));
+  return service ? service.fetch(forward) : fetch(forward);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/mail" || url.pathname.startsWith("/mail/")) return mail(request, env, url);
     if (!isPage(request, url)) return withHeaders(await env.ASSETS.fetch(request));
 
     // Admin preview link: ?ag_preview=<token> (shown in the Admin Portal) sets a cookie for this browser.
